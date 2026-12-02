@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { analyze, applyOutcome } from "@/agent/pipeline";
 import { applyFilter, inboxStats, inQueue, QUEUE_KEYS, queueCounts, sortTickets, toRow } from "@/domain/queues";
 import { CATEGORIES, TEAMS } from "@/domain/types";
 import { db } from "@/store/db";
-import { currentStaff, errorResponse } from "../http";
+import { currentStaff, errorResponse, parseJson, ticketDetail } from "../http";
 
 const Query = z.object({
   q: z.string().max(200).optional(),
@@ -31,5 +32,42 @@ export async function GET(request: Request) {
     rows,
     counts: queueCounts(filtered, staffId),
     stats: inboxStats(all, now),
+    // Unprocessed tickets, oldest first — the inbox's "process" button works through these.
+    newIds: all
+      .filter((t) => t.status === "NEU")
+      .sort((a, b) => a.receivedAt.localeCompare(b.receivedAt))
+      .map((t) => t.id),
   });
+}
+
+const optionalText = z
+  .string()
+  .max(200)
+  .nullish()
+  .transform((v) => v?.trim() || null);
+
+const NewInquiry = z.object({
+  channel: z.enum(["email", "chat"]),
+  subject: z.string().max(200),
+  text: z.string().max(10_000),
+  email: optionalText,
+  name: optionalText,
+});
+
+/** POST /api/tickets — simulator: create an inquiry, run the agent, return the result. */
+export async function POST(request: Request) {
+  const parsed = await parseJson(request, NewInquiry);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.data;
+  if (input.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) {
+    return errorResponse(400, "Ungültige E-Mail-Adresse.");
+  }
+  if (!input.subject.trim() && !input.text.trim()) {
+    return errorResponse(400, "Bitte Betreff oder Nachricht angeben.");
+  }
+
+  const created = db.createInquiry(input);
+  const outcome = await analyze(created, { now: db.now() });
+  const ticket = applyOutcome(db, created.id, outcome) ?? created;
+  return Response.json(ticketDetail(ticket, currentStaff(request)), { status: 201 });
 }

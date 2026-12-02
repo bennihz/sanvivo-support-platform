@@ -3,6 +3,7 @@
  * the acting staff member from `x-staff-id`, and the ticket detail payload.
  */
 import type { z } from "zod";
+import { ruleTexts } from "@/agent/policies";
 import { slaState, type SlaState } from "@/domain/sla";
 import { findStaff } from "@/domain/staff";
 import { allowedActions, blockedActions, type AllowedAction, type BlockedAction } from "@/domain/status";
@@ -44,6 +45,8 @@ export interface TicketDetail {
   sla: SlaState;
   allowedActions: AllowedAction[];
   blockedActions: BlockedAction[];
+  /** id → text of platform rules and policies, for the policy chips. */
+  rules: Record<string, string>;
 }
 
 export function ticketDetail(ticket: Ticket, staff: Staff | null): TicketDetail {
@@ -54,5 +57,6 @@ export function ticketDetail(ticket: Ticket, staff: Staff | null): TicketDetail 
     sla: slaState(ticket, now),
     allowedActions: staff ? allowedActions(ticket, staff) : [],
     blockedActions: staff ? blockedActions(ticket, staff) : [],
+    rules: ruleTexts(),
   };
 }
