@@ -53,6 +53,13 @@ describe("analyze", () => {
     expect(outcome.acknowledgment).toBeNull();
   });
 
+  it("strips greetings the model added — the staff signature is appended on send", async () => {
+    const llm = fakeLlm({ decision: "draft_for_approval", category: "versand", draftReply: "Guten Tag,\n\nIhr Paket ist unterwegs.\n\nMit freundlichen Grüßen\nIhr Sanvivo-Team\n" });
+    const ticket = withText("Wo ist mein Paket?", { orders: [{ orderId: "SV-1", date: "2026-03-01", items: ["X"], totalEur: 10, status: "versendet" }] });
+    const outcome = await analyze(ticket, { now, llm });
+    expect(outcome.triage.draftReply).toBe("Guten Tag,\n\nIhr Paket ist unterwegs.");
+  });
+
   it("low confidence → draft for approval, with the reason recorded", async () => {
     const outcome = await analyze(withText("Vielen Dank!"), { now, llm: fakeLlm({ confidence: 0.6 }) });
     expect(outcome.status).toBe("KI_ENTWURF");

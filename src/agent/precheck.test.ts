@@ -103,6 +103,27 @@ describe("precheck — content, contact, subject-derived flags", () => {
   });
 });
 
+describe("precheck — product defects", () => {
+  it.each([
+    "Das Glas ist komplett zerbrochen, überall Scherben.",
+    "Die Pastillen sind alle zusammengeschmolzen.",
+    "Das Glas war nicht versiegelt, der Deckel saß lose.",
+    "Die Blüten sind völlig ausgetrocknet und zerfallen.",
+    "Das Glas war nur zu etwa zwei Dritteln gefüllt.",
+    "Das Etikett war halb abgelöst, die Chargennummer ist nicht mehr vollständig lesbar.",
+    "The jar arrived broken and the seal was open.",
+  ])("%s", (text) => {
+    expect(flagsOf(text)).toContain("product_defect");
+  });
+
+  it.each(["Der Chat ist abgebrochen.", "Wo bleibt meine Bestellung?", "Ich musste die Therapie abbrechen."])(
+    "no false positive: %s",
+    (text) => {
+      expect(flagsOf(text)).not.toContain("product_defect");
+    },
+  );
+});
+
 describe("redact", () => {
   const text =
     "Meine Daten: Ingrid Beispiel, geboren am 14.07.1961, Dorfstraße 12b, 49419 Wagenfeld. " +

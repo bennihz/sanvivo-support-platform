@@ -78,6 +78,16 @@ export const THERAPY_PATTERNS: RegExp[] = [
   /\b(run|ran|running)\s+out\b/i,
 ];
 
+/** Damaged, altered or wrongly filled product — the customer must be told not to use it (REK-2). */
+export const DEFECT_PATTERNS: RegExp[] = [
+  /\b(zerbrochen|kaputt|beschädigt|zersplittert|scherben|ausgelaufen|undicht|geschmolzen|zusammengeschmolzen|verschimmelt|schimmel\w*|verunreinigt|verfärbt|ausgetrocknet|zerfallen|krümelig|unterfüllt)\b/i,
+  /\bnicht\s+(mehr\s+)?versiegelt\b|\bohne\s+siegel\b|\bsiegel\w*\s+(\w+\s+){0,3}(beschädigt|offen|gebrochen|fehlt|kaputt)\b/i,
+  /\bdeckel\s+(\w+\s+){0,2}lose?\b|\blose[rn]?\s+deckel\b/i,
+  /\b(falsch|zu\s+wenig)\s+befüllt\b|\bnur\s+(zu\s+)?(etwa\s+)?(\w+\s+){0,2}gefüllt\b|\bfüllmenge\b/i,
+  /\betikett\w*\s+(\w+\s+){0,4}(abgelöst|unleserlich|nicht\s+(mehr\s+)?(vollständig\s+)?lesbar)\b/i,
+  /\b(broken|damaged|leak(ed|ing)?|melted|mou?ldy?|unsealed|crushed|underfilled)\b|\bseal\s+(\w+\s+){0,2}(broken|open|missing)\b/i,
+];
+
 export interface PrecheckResult {
   flags: Flag[];
   /** Set when code already knows a human must take over. */
@@ -121,6 +131,11 @@ export function precheck(ticket: Ticket): PrecheckResult {
   if (anyMatch(THERAPY_PATTERNS, subjectAndText)) {
     flags.add("therapy_interruption");
     reasons.push("Mögliche Therapieunterbrechung.");
+  }
+
+  if (anyMatch(DEFECT_PATTERNS, text)) {
+    flags.add("product_defect");
+    reasons.push("Produktmangel beschrieben — Produkt darf nicht verwendet werden (REK-2).");
   }
 
   if (!ticket.customer.email) {

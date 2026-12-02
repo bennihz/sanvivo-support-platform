@@ -11,7 +11,7 @@ import type { Ticket } from "../domain/types";
 import type { Repository } from "../store/db";
 import { decide, type Outcome } from "./decide";
 import { guardContextFor, runGuards } from "./guards";
-import { buildPrompt, callOpenAi, describeLlmError, LlmTriageSchema, type LlmCaller, type LlmTriage } from "./llm";
+import { buildPrompt, callOpenAi, cleanDraft, describeLlmError, LlmTriageSchema, type LlmCaller, type LlmTriage } from "./llm";
 import { loadPolicies, type Rule } from "./policies";
 import { customerText, precheck, type PrecheckResult } from "./precheck";
 import { redact } from "./redact";
@@ -40,7 +40,8 @@ export async function analyze(ticket: Ticket, options: AnalyzeOptions): Promise<
     try {
       const result = await (options.llm ?? callOpenAi)(prompt);
       model = result.model;
-      llm = LlmTriageSchema.parse(result.raw);
+      const parsed = LlmTriageSchema.parse(result.raw);
+      llm = { ...parsed, draftReply: cleanDraft(parsed.draftReply) };
     } catch (err) {
       llmError = describeLlmError(err);
     }
