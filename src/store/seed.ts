@@ -2,12 +2,13 @@
  * Import of data/inquiries.json into our Ticket model (CLAUDE.md §5). Pure — no I/O.
  *
  * - Thread entries from the customer become messages.
- * - Entries from "agent" are replies the OLD bot already sent → legacyReplies.
- *   (Our new agent replays the inquiry; the legacy replies are audited separately.)
+ * - Entries from "agent" are replies the OLD bot already sent → legacyReplies,
+ *   checked by the guards (§9): violations → correction_needed + priority floor.
  * - Source timestamps have no offset → Europe/Berlin.
  * - receivedAt = earliest of received_at and the first customer message.
  */
 import { z } from "zod";
+import { auditLegacyReplies } from "../agent/guards";
 import { berlinLocalToIso, formatDateTime } from "../domain/clock";
 import type { AuditEvent, Channel, Customer, Message, Order, Ticket } from "../domain/types";
 
@@ -107,7 +108,7 @@ export function toTicket(src: SourceInquiry, importedAt: string): Ticket {
     customerSince: clean(src.customer.customer_since),
   };
 
-  return {
+  const ticket: Ticket = {
     id: src.id,
     channel: src.channel,
     subject: clean(src.subject) ?? "(ohne Betreff)",
@@ -127,6 +128,7 @@ export function toTicket(src: SourceInquiry, importedAt: string): Ticket {
     audit,
     updatedAt: importedAt,
   };
+  return auditLegacyReplies(ticket, importedAt);
 }
 
 /** Validates the source file and converts every inquiry. Throws on malformed input. */

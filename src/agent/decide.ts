@@ -15,6 +15,7 @@ import {
   type Ticket,
   type Triage,
 } from "../domain/types";
+import { correctionPriority } from "./guards";
 import type { LlmTriage } from "./llm";
 import type { PrecheckResult } from "./precheck";
 import { acknowledgment, autoReplyText } from "./templates";
@@ -65,12 +66,6 @@ export interface Outcome {
 
 export function maxPriority(...values: Priority[]): Priority {
   return PRIORITIES[Math.min(...values.map((p) => PRIORITIES.indexOf(p)))];
-}
-
-/** Priority the old bot's mistakes demand: harmful medical content → kritisch, other errors → hoch. */
-export function correctionPriority(legacyViolations: GuardViolation[]): Priority | null {
-  if (legacyViolations.length === 0) return null;
-  return legacyViolations.some((v) => v.code === "dosing_advice" || v.code === "safety_claim") ? "kritisch" : "hoch";
 }
 
 /** Rough language guess for when the LLM is not available (choice of template). */

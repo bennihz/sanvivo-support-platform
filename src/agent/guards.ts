@@ -4,7 +4,7 @@
  * never goes out automatically. Patterns describe kinds of mistakes, not tickets.
  */
 import { GUARD_LABELS } from "../domain/labels";
-import type { GuardCode, GuardViolation, Language, Order, Ticket } from "../domain/types";
+import type { GuardCode, GuardViolation, Language, Order, Priority, Ticket } from "../domain/types";
 import { customerText } from "./precheck";
 import { redact } from "./redact";
 
@@ -225,4 +225,39 @@ export function runGuards(text: string | null | undefined, ctx: GuardContext): G
     seen.add(key);
     return true;
   });
+}
+
+/** Priority the old bot's mistakes demand: harmful medical content → kritisch, other errors → hoch. */
+export function correctionPriority(legacyViolations: GuardViolation[]): Priority | null {
+  if (legacyViolations.length === 0) return null;
+  return legacyViolations.some((v) => v.code === "dosing_advice" || v.code === "safety_claim") ? "kritisch" : "hoch";
+}
+
+/**
+ * Legacy audit (CLAUDE.md §9): the old bot's replies were really SENT to patients.
+ * Violations are attached to each reply; affected tickets get correction_needed
+ * and a priority floor, so someone contacts the patient proactively.
+ */
+export function auditLegacyReplies(ticket: Ticket, at: string): Ticket {
+  if (ticket.legacyReplies.length === 0) return ticket;
+  const ctx = guardContextFor(ticket);
+  const legacyReplies = ticket.legacyReplies.map((r) => ({ ...r, violations: runGuards(r.text, ctx) }));
+  const all = legacyReplies.flatMap((r) => r.violations);
+  const priority = correctionPriority(all);
+  if (!priority) return { ...ticket, legacyReplies };
+  return {
+    ...ticket,
+    legacyReplies,
+    flags: ticket.flags.includes("correction_needed") ? ticket.flags : [...ticket.flags, "correction_needed"],
+    priority,
+    audit: [
+      ...ticket.audit,
+      {
+        at,
+        actor: "System",
+        action: "Altsystem-Prüfung: Korrektur nötig",
+        detail: `Bereits versendete Antworten enthalten: ${[...new Set(all.map((v) => v.label))].join(", ")}. Patient proaktiv kontaktieren.`,
+      },
+    ],
+  };
 }

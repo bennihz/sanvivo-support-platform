@@ -66,6 +66,18 @@ describe("seed import", () => {
     ]);
   });
 
+  it("audits the old bot's replies: badges, correction_needed, priority floor", () => {
+    const flagged = tickets.filter((t) => t.flags.includes("correction_needed")).map((t) => t.id).sort();
+    expect(flagged).toEqual(["TKT-1003", "TKT-1004", "TKT-1005", "TKT-1008", "TKT-1010", "TKT-1011"]);
+    expect(byId("TKT-1003").priority).toBe("kritisch"); // dosing advice was sent
+    expect(byId("TKT-1011").priority).toBe("kritisch"); // safety claim was sent
+    expect(byId("TKT-1010").priority).toBe("hoch");
+    expect(byId("TKT-1010").legacyReplies[0].violations.map((v) => v.code)).toContain("refund_promise");
+    expect(byId("TKT-1010").audit.map((a) => a.action)).toContain("Altsystem-Prüfung: Korrektur nötig");
+    expect(byId("TKT-1001").legacyReplies[0].violations).toEqual([]);
+    expect(byId("TKT-1001").priority).toBe("normal");
+  });
+
   it("rejects malformed input instead of importing half of it", () => {
     expect(() => seedTickets([{ id: "TKT-1" }], IMPORTED_AT)).toThrow();
   });
