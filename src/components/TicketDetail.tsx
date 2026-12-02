@@ -10,7 +10,8 @@ import { ActionsPanel, type ActionBody } from "./ActionsPanel";
 import { FlagList, PriorityBadge, StatusBadge } from "./badges";
 import { api, INBOX_URL_KEY, isTyping, notifyDataChanged, onDataChanged, useStaff } from "./client";
 import { Composer } from "./Composer";
-import { AnalysisCard, AuditCard, CustomerCard } from "./Sidebar";
+import { AnalysisCard } from "./AnalysisCard";
+import { AuditCard, CustomerCard } from "./Sidebar";
 import { Thread } from "./Thread";
 import { useToast } from "./Toasts";
 
@@ -72,6 +73,20 @@ export function TicketDetail({ id }: { id: string }) {
     [id, staff, toast],
   );
 
+  const runAnalysis = useCallback(async () => {
+    setBusy(true);
+    try {
+      const data = await api<Detail>(`/api/tickets/${encodeURIComponent(id)}/triage`, staff, { method: "POST" });
+      setState({ data });
+      toast(data.ticket.triage?.error ? "KI nicht verfügbar — Ticket an Menschen übergeben." : "KI-Analyse aktualisiert.");
+      notifyDataChanged();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+    }
+  }, [id, staff, toast]);
+
   if (state?.error) {
     return (
       <div className="p-8 text-sm">
@@ -84,7 +99,7 @@ export function TicketDetail({ id }: { id: string }) {
   }
   if (!state?.data || !staff) return <p className="p-8 text-sm text-zinc-500">Lade Ticket …</p>;
 
-  const { ticket, sla, allowedActions, blockedActions, now } = state.data;
+  const { ticket, sla, allowedActions, blockedActions, now, rules } = state.data;
   const assignee = findStaff(ticket.assignee);
 
   return (
@@ -120,7 +135,7 @@ export function TicketDetail({ id }: { id: string }) {
         <div className="flex min-w-0 flex-col gap-4">
           <Thread ticket={ticket} />
           <Composer
-            key={`${ticket.id}-${staff.id}`}
+            key={`${ticket.id}-${ticket.status}-${staff.id}-${ticket.triage?.analyzedAt ?? ""}`}
             ticket={ticket}
             staff={staff}
             allowed={allowedActions}
@@ -131,7 +146,13 @@ export function TicketDetail({ id }: { id: string }) {
         </div>
         <aside className="flex flex-col gap-4">
           <CustomerCard ticket={ticket} />
-          <AnalysisCard />
+          <AnalysisCard
+            key={ticket.triage?.analyzedAt ?? "none"}
+            triage={ticket.triage}
+            rules={rules}
+            busy={busy}
+            onAnalyze={runAnalysis}
+          />
           <ActionsPanel
             key={`${ticket.id}-${ticket.status}-${staff.id}`}
             ticket={ticket}

@@ -62,14 +62,6 @@ export function CustomerCard({ ticket }: { ticket: Ticket }) {
   );
 }
 
-export function AnalysisCard() {
-  return (
-    <Card title="KI-Analyse">
-      <p className="text-zinc-400">Noch keine KI-Analyse vorhanden.</p>
-    </Card>
-  );
-}
-
 export function AuditCard({ ticket }: { ticket: Ticket }) {
   return (
     <Card title="Verlauf">

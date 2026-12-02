@@ -73,7 +73,7 @@ function LegacyReplies({ ticket }: { ticket: Ticket }) {
   if (ticket.legacyReplies.length === 0) return null;
   const withViolations = ticket.legacyReplies.filter((r) => r.violations.length > 0).length;
   return (
-    <details className="rounded-md border border-zinc-200 bg-white">
+    <details open={withViolations > 0} className="rounded-md border border-zinc-200 bg-white">
       <summary className="cursor-pointer select-none px-3 py-2 text-xs text-zinc-600">
         Altsystem-Antworten (bereits versendet) · {ticket.legacyReplies.length}
         {withViolations > 0 && <span className="ml-2 font-medium text-red-700">{withViolations} mit Verstößen</span>}

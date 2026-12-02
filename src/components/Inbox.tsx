@@ -8,12 +8,14 @@ import { formatAge } from "@/domain/sla";
 import { CATEGORIES, TEAMS } from "@/domain/types";
 import { api, INBOX_URL_KEY, isTyping, onDataChanged, useStaff } from "./client";
 import { FlagList, PriorityDot, StatusBadge } from "./badges";
+import { ProcessBanner } from "./ProcessBanner";
 
 interface ListResponse {
   now: string;
   rows: TicketRow[];
   counts: Record<QueueKey, number>;
   stats: InboxStats;
+  newIds: string[];
 }
 
 const DEFAULT_QUEUE: QueueKey = "todo";
@@ -61,13 +63,16 @@ export function Inbox() {
   useEffect(() => {
     if (!staff) return;
     let cancelled = false;
-    api<ListResponse>(`/api/tickets?${paramString}`, staff)
+    // Always send the queue: the URL omits the default tab, and the API's own default is "all".
+    const apiParams = new URLSearchParams(paramString);
+    apiParams.set("queue", queue);
+    api<ListResponse>(`/api/tickets?${apiParams}`, staff)
       .then((data) => !cancelled && setResult({ key: requestKey, data }))
       .catch((e: Error) => !cancelled && setResult({ key: requestKey, error: e.message }));
     return () => {
       cancelled = true;
     };
-  }, [paramString, staff, requestKey, reloadToken]);
+  }, [paramString, queue, staff, requestKey, reloadToken]);
 
   useEffect(() => onDataChanged(() => setReloadToken((n) => n + 1)), []);
 
@@ -115,6 +120,9 @@ export function Inbox() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {data && <StatsStrip stats={data.stats} />}
+      {data && data.newIds.length > 0 && (
+        <ProcessBanner newIds={data.newIds} onProgress={() => setReloadToken((n) => n + 1)} />
+      )}
 
       <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 bg-white px-4 pt-2">
         {QUEUES.map((q) => (
@@ -268,7 +276,8 @@ function EmptyState({ queue, unprocessed, hasFilter }: { queue: QueueKey; unproc
       <p>{hasFilter ? "Keine Tickets passen zu Suche und Filtern." : "Keine Tickets in dieser Ansicht."}</p>
       {queue !== "all" && unprocessed > 0 && (
         <p className="mt-2">
-          {unprocessed} neue Anfrage(n) wurden noch nicht von der KI verarbeitet — sie stehen unter{" "}
+          {unprocessed} neue Anfrage(n) warten noch auf die KI. Starten Sie oben „Posteingang verarbeiten“ — danach
+          landen sie hier oder unter{" "}
           <Link href="/?queue=all" className="text-teal-700 underline">
             Alle
           </Link>
