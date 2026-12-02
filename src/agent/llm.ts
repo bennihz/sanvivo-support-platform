@@ -140,12 +140,14 @@ const CLOSING_LINE = /^(mit\s+)?(freundlichen|herzlichen|besten|vielen|viele|bes
 const GENDERED_SALUTATION = /^(guten tag|hallo|sehr geehrte[rs]?|liebe[rs]?|hello|dear|hi)\s+(herr|frau|mr|mrs|ms)\.?\s+[^,\n]*,/i;
 
 /**
- * Deterministic cleanup of an LLM draft: gendered salutation → full name,
- * trailing greeting/signature lines removed (the signature is appended on send).
+ * Deterministic cleanup of an LLM draft: escaped newlines restored, gendered
+ * salutation → full name, trailing greeting/signature lines removed
+ * (the signature is appended on send).
  */
 export function cleanDraft(draft: string | null, customerName: string | null = null): string | null {
   if (!draft) return null;
-  const lines = draft.trim().split("\n");
+  // The model occasionally emits escaped newlines ("\\n") inside the JSON string.
+  const lines = draft.replace(/\\n/g, "\n").trim().split("\n");
   const salutation = GENDERED_SALUTATION.exec(lines[0]);
   if (salutation) {
     const english = /^(hello|dear|hi)$/i.test(salutation[1]);
