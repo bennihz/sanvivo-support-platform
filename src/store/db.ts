@@ -19,7 +19,7 @@ import type { Status, Ticket } from "../domain/types";
 import { buildNewTicket, seedTickets, type NewInquiry } from "./seed";
 
 /** Bump when the stored Ticket shape changes — an outdated file is backed up and re-seeded. */
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 interface DbFile {
   meta: {

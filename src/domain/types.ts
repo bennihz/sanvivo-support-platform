@@ -127,8 +127,13 @@ export interface AuditEvent {
 
 /** Result of the agent's analysis (LLM output after code-side checks). */
 export interface Triage {
+  /** Final decision — made by code. */
   decision: Decision;
-  category: Category;
+  /** What the LLM proposed (null when it was not asked or failed). */
+  proposedDecision: Decision | null;
+  /** Why code decided differently from (or more strictly than) the LLM. */
+  overrides: string[];
+  category: Category | null;
   priority: Priority;
   language: Language;
   summary: string;
@@ -143,6 +148,8 @@ export interface Triage {
   confidence: number | null;
   violations: GuardViolation[];
   model: string | null;
+  /** LLM error message when the AI was unavailable. */
+  error: string | null;
   analyzedAt: string;
 }
 
