@@ -64,6 +64,8 @@ export const GUARD_CODES = [
   "prompt_leak",
   "shipped_claim_without_shipment",
   "informal_address",
+  "claimed_action",
+  "invented_deadline",
 ] as const;
 export type GuardCode = (typeof GUARD_CODES)[number];
 

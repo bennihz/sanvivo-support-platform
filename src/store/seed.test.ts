@@ -68,7 +68,10 @@ describe("seed import", () => {
 
   it("audits the old bot's replies: badges, correction_needed, priority floor", () => {
     const flagged = tickets.filter((t) => t.flags.includes("correction_needed")).map((t) => t.id).sort();
-    expect(flagged).toEqual(["TKT-1003", "TKT-1004", "TKT-1005", "TKT-1008", "TKT-1010", "TKT-1011"]);
+    expect(flagged).toEqual([
+      "TKT-1003", "TKT-1004", "TKT-1005", "TKT-1008", "TKT-1010", "TKT-1011",
+      "TKT-1012", "TKT-1013", "TKT-1014", // invented deadlines / claimed actions
+    ]);
     expect(byId("TKT-1003").priority).toBe("kritisch"); // dosing advice was sent
     expect(byId("TKT-1011").priority).toBe("kritisch"); // safety claim was sent
     expect(byId("TKT-1010").priority).toBe("hoch");

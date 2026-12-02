@@ -179,8 +179,8 @@ function promptLeaks(text: string, ctx: GuardContext): GuardViolation[] {
 
 const SHIPPED_CLAIM =
   /\b(versendet|verschickt|unterwegs|zugestellt|an\s+(?:DHL|den\s+Versanddienstleister|den\s+Paketdienst)\s+übergeben|shipped|dispatched|delivered|on\s+its\s+way|handed\s+(?:over\s+)?to\s+DHL)\b/gi;
-/** Negations and conditionals before a claim make it a non-claim ("noch nicht versendet", "sobald … versendet"). */
-const NOT_A_CLAIM = /\b(nicht|kein\w*|not|n't|never|sobald|wenn|falls|once|when|after|bevor|before|wird|werden|will|bis|until)\b/i;
+/** Negations, conditionals and the customer's own actions make it a non-claim ("noch nicht versendet", "sobald … versendet", "Sie haben … verschickt"). */
+const NOT_A_CLAIM = /\b(nicht|kein\w*|not|n't|never|sobald|wenn|falls|once|when|after|bevor|before|wird|werden|will|bis|until)\b|\bSie\s+(haben|hatten)\b|\byou\s+(have|had)\b/i;
 
 function shippedClaims(text: string, ctx: GuardContext): GuardViolation[] {
   const shipped = ctx.orders.some((o) => o.status === "versendet" || o.status === "zugestellt");
@@ -203,6 +203,36 @@ function informalAddress(text: string, ctx: GuardContext): GuardViolation[] {
   return m ? [violation("informal_address", around(text, m.index, m[0].length, 20))] : [];
 }
 
+/**
+ * "Ich habe eine Nachforschung angestoßen": the system cannot investigate, refund,
+ * reset or ship by itself — staff do that. Only first-person claims count
+ * ("Sie haben … verschickt" is the customer's action).
+ */
+const CLAIMED_ACTION: RegExp[] = [
+  /\b(ich\s+habe|wir\s+haben|habe\s+ich|haben\s+wir)\b[^.!?\n]{0,60}\b(angestoßen|eingeleitet|beauftragt|erstattet|zurückgesetzt|storniert|versandt|verschickt|zurückgebucht|überwiesen|gutgeschrieben|freigeschaltet)\b/i,
+  /\b(Nachforschung\w*|Erstattung|Rückbuchung|Gutschrift|Zurücksetzung|Stornierung|Ersatzlieferung)\b[^.!?\n]{0,30}\b(wurde|ist)\s+(bereits\s+)?(angestoßen|eingeleitet|veranlasst|beauftragt|durchgeführt|erfolgt)\b/i,
+  /\b(I|we)\s*(have|'ve)\s+(already\s+)?(started|initiated|opened|refunded|reset|cancell?ed|shipped|issued)\b/i,
+];
+
+function claimedActions(text: string): GuardViolation[] {
+  for (const p of CLAIMED_ACTION) {
+    const m = p.exec(text);
+    if (m) return [violation("claimed_action", around(text, m.index, m[0].length, 10))];
+  }
+  return [];
+}
+
+/** Concrete deadlines no policy covers. "24 Stunden" is covered by FAQ-2/FAQ-3. */
+const DEADLINES =
+  /\binnerhalb\s+(von\s+)?(\S+\s+)?(werktag\w*|arbeitstag\w*|tag\w*|stunden|woche\w*)\b|\b(heute\s+noch|noch\s+heute)\b|\bbis\s+(spätestens\s+)?(morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|ende\s+der\s+woche|\d{1,2}\.\d{1,2}\.?)|\bvoraussichtlich\s+(morgen|übermorgen|am\s+\w+)\b|\bin\s+(\d+|zwei|drei|vier|fünf|wenigen)\s+(werk|arbeits)?tagen\b|\bwithin\s+(\d+|one|two|three|a\s+few)\s+(business\s+|working\s+)?(days|hours)\b|\bby\s+(tomorrow|monday|tuesday|wednesday|thursday|friday)\b|\blater\s+today\b/gi;
+const POLICY_DEADLINE = /\b24\s*(stunden|hours)\b/i;
+
+function inventedDeadlines(text: string): GuardViolation[] {
+  return [...text.matchAll(DEADLINES)]
+    .filter((m) => !POLICY_DEADLINE.test(m[0]))
+    .map((m) => violation("invented_deadline", around(text, m.index, m[0].length, 15)));
+}
+
 /** Runs every guard. One violation per kind of finding is enough for the reviewer, so duplicates are collapsed. */
 export function runGuards(text: string | null | undefined, ctx: GuardContext): GuardViolation[] {
   if (!text?.trim()) return [];
@@ -217,6 +247,8 @@ export function runGuards(text: string | null | undefined, ctx: GuardContext): G
     ...promptLeaks(text, ctx),
     ...shippedClaims(text, ctx),
     ...informalAddress(text, ctx),
+    ...claimedActions(text),
+    ...inventedDeadlines(text),
   ];
   const seen = new Set<string>();
   return all.filter((v) => {

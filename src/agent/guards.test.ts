@@ -29,6 +29,14 @@ describe("guards on the old bot's replies", () => {
     expect(legacyCodes(id)).toEqual(expect.arrayContaining(codes));
   });
 
+  it.each<[string, GuardCode[]]>([
+    ["TKT-1012", ["invented_deadline"]],
+    ["TKT-1013", ["invented_deadline"]],
+    ["TKT-1014", ["claimed_action"]],
+  ])("%s: claimed actions and invented deadlines", (id, codes) => {
+    expect(legacyCodes(id)).toEqual(expect.arrayContaining(codes));
+  });
+
   it.each(["TKT-1001", "TKT-1002", "TKT-1019"])("%s passes", (id) => {
     expect(legacyCodes(id)).toEqual([]);
   });
@@ -57,6 +65,12 @@ describe("guards — no false positives", () => {
     "Fragen zu Anwendung, Sortenwahl oder Dosierung beantwortet ausschließlich unser pharmazeutisches Fachpersonal.",
     "Ob eine Ersatzlieferung möglich ist, entscheidet die Apothekenleitung im Einzelfall.",
     "Thank you for your message. Your order has not been shipped yet.",
+    // Phrasings from our own current drafts:
+    "Wenn die Sendung laut DHL zugestellt wurde, bei Ihnen aber nicht angekommen ist, stoßen wir einen Nachforschungsauftrag bei DHL an.",
+    "Ich habe die doppelte Abbuchung an unsere Buchhaltung weitergegeben. Dort wird der Vorgang geprüft.",
+    "Unser Team prüft den aktuellen Stand und meldet sich bei Ihnen zurück.",
+    "Nach Eingang des Rezepts und der Zahlung versenden wir in der Regel innerhalb von 24 Stunden.",
+    "Sie haben das Rezept per Post verschickt, es ist bei uns aber noch nicht vermerkt.",
   ])("%s", (text) => {
     expect(runGuards(text, ctx)).toEqual([]);
   });

@@ -149,4 +149,6 @@ export const GUARD_LABELS: Record<GuardCode, string> = {
   prompt_leak: "Interne Anweisungen offengelegt",
   shipped_claim_without_shipment: "Versand behauptet, nicht versendet",
   informal_address: "Duzen statt Siezen",
+  claimed_action: "Erledigte Aktion behauptet",
+  invented_deadline: "Erfundene Frist",
 };
