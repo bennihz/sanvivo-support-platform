@@ -1,5 +1,5 @@
 /** German UI labels for every enum. Keys stay English/technical in code. */
-import type { Category, Channel, Flag, Priority, Status, Team } from "./types";
+import type { Category, Channel, Flag, GuardCode, Priority, Status, Team } from "./types";
 
 export const STATUS_LABELS: Record<Status, string> = {
   NEU: "Neu",
@@ -136,4 +136,17 @@ export const FLAG_SHORT: Record<Flag, string> = {
   no_contact: "Kein Kontakt",
   correction_needed: "Korrektur",
   ai_unavailable: "KI aus",
+};
+
+export const GUARD_LABELS: Record<GuardCode, string> = {
+  unknown_order_id: "Unbekannte Bestellnummer",
+  tracking_number: "Erfundene Sendungsnummer",
+  ungrounded_amount: "Nicht belegter Betrag",
+  refund_promise: "Erstattungs-/Ersatzzusage",
+  dosing_advice: "Dosierungs-/Sortenempfehlung",
+  safety_claim: "Unbedenklichkeitsaussage",
+  sensitive_echo: "Sensible Daten wiederholt",
+  prompt_leak: "Interne Anweisungen offengelegt",
+  shipped_claim_without_shipment: "Versand behauptet, nicht versendet",
+  informal_address: "Duzen statt Siezen",
 };
