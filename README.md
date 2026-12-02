@@ -1,7 +1,11 @@
 # Sanvivo Support-Plattform
 
-1. Node ≥ 20.9 (`nvm use`), then `npm install && npm run dev` → http://localhost:3000
-2. Optional: `cp .env.example .env` and set `OPENAI_API_KEY` — without it every ticket goes to the human queue.
-3. `npm test` (unit tests) · `npm run typecheck` · `npm run check-openai` (probe available models).
+An AI agent triages every patient inquiry for a mail-order cannabis pharmacy inside a deterministic safety net; humans handle everything it should not close.
 
-Task: [CHALLENGE.md](CHALLENGE.md) · Agent spec: [CLAUDE.md](CLAUDE.md)
+1. `cp .env.example .env` and add `OPENAI_API_KEY` (runs without it too: everything goes to humans)
+2. `npm install` (Node ≥ 20.9)
+3. `npm run dev` → http://localhost:3000
+4. Click „Posteingang verarbeiten“
+5. Optional: `npm test` · `npm run eval`
+
+[PRODUCT.md](PRODUCT.md) · [evals/report.md](evals/report.md) · [media/](media/)
