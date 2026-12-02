@@ -166,6 +166,27 @@ export function allowedActions(ticket: Ticket, staff: Staff): AllowedAction[] {
   }));
 }
 
+export interface BlockedAction {
+  to: Status;
+  label: string;
+  reason: string;
+}
+
+/**
+ * Staff actions that exist for this status but are blocked for this person or
+ * ticket (medical gate, missing email) — so the UI can say WHY, not just hide them.
+ */
+export function blockedActions(ticket: Ticket, staff: Staff): BlockedAction[] {
+  const actor: ActorRef = { kind: "staff", staff };
+  const blocked: BlockedAction[] = [];
+  for (const r of RULES) {
+    if (r.from !== ticket.status || !r.actors.includes("staff")) continue;
+    const check = checkRule(ticket, r, actor);
+    if (!check.ok) blocked.push({ to: r.to, label: r.label, reason: check.reason });
+  }
+  return blocked;
+}
+
 export function actorLabel(actor: ActorRef): string {
   if (actor.kind === "ai") return "KI";
   if (actor.kind === "system") return "System";
