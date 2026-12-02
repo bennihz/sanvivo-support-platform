@@ -42,6 +42,14 @@ export function Inbox() {
   const [searchText, setSearchText] = useState(urlQuery);
   const searchRef = useRef<HTMLInputElement>(null);
 
+  // Back/forward navigation changes the URL without typing: follow it. (Adjusting state
+  // during render is React's recommended pattern; the trim check avoids fighting the debounce.)
+  const [syncedQuery, setSyncedQuery] = useState(urlQuery);
+  if (urlQuery !== syncedQuery) {
+    setSyncedQuery(urlQuery);
+    if (urlQuery !== searchText.trim()) setSearchText(urlQuery);
+  }
+
   const updateParams = useCallback(
     (changes: Record<string, string>) => {
       const next = new URLSearchParams(paramString);

@@ -25,7 +25,8 @@ function initialDraft(ticket: Ticket, canReply: boolean): string {
 }
 
 function whyNoReply(ticket: Ticket, blocked: BlockedAction[]): string {
-  // A blocked step on the way to replying (medical gate, no email) is the real reason.
+  if (!ticket.customer.email) return "Keine E-Mail-Adresse — Antworten ist nicht möglich, nur interne Notizen und Abschluss mit Notiz.";
+  // A blocked step on the way to replying (medical gate) is the real reason.
   if (blocked.length > 0) return blocked[0].reason;
   switch (ticket.status) {
     case "NEU":
