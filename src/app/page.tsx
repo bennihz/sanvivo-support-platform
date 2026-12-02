@@ -1,7 +1,11 @@
-export default function Home() {
+import { Suspense } from "react";
+import { Inbox } from "@/components/Inbox";
+
+export default function InboxPage() {
+  // Inbox reads the URL (useSearchParams) → needs a Suspense boundary for prerendering.
   return (
-    <main className="p-8 text-sm text-zinc-700">
-      Sanvivo Support — Oberfläche folgt.
-    </main>
+    <Suspense fallback={<p className="p-6 text-sm text-zinc-500">Lade Posteingang …</p>}>
+      <Inbox />
+    </Suspense>
   );
 }

@@ -118,3 +118,22 @@ const ORDER_STATUS_LABELS: Record<string, string> = {
 export function orderStatusLabel(status: string): string {
   return ORDER_STATUS_LABELS[status] ?? status;
 }
+
+/** Short chip text for dense lists; the full label + tooltip go into the hover title. */
+export const FLAG_SHORT: Record<Flag, string> = {
+  medical_question: "Med",
+  health_risk: "Risiko",
+  refund_or_compensation: "€",
+  product_defect: "Mangel",
+  sensitive_data: "Daten",
+  prompt_injection: "Manip.",
+  repeat_contact: "Wdh.",
+  therapy_interruption: "Therapie",
+  account_security: "Konto",
+  complaint: "Beschw.",
+  policy_gap: "Lücke",
+  no_content: "Leer",
+  no_contact: "Kein Kontakt",
+  correction_needed: "Korrektur",
+  ai_unavailable: "KI aus",
+};
