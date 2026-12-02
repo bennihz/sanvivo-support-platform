@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { analyze, applyOutcome } from "@/agent/pipeline";
+import { findClusters } from "@/domain/patterns";
 import { applyFilter, inboxStats, inQueue, QUEUE_KEYS, queueCounts, sortTickets, toRow } from "@/domain/queues";
 import { CATEGORIES, TEAMS } from "@/domain/types";
 import { db } from "@/store/db";
@@ -32,6 +33,8 @@ export async function GET(request: Request) {
     rows,
     counts: queueCounts(filtered, staffId),
     stats: inboxStats(all, now),
+    // REK-6: possible batch problems across tickets (always over ALL tickets, not the filtered view).
+    clusters: findClusters(all, now).map((c) => ({ product: c.product, count: c.incidents.length, ticketIds: c.ticketIds })),
     // Unprocessed tickets, oldest first — the inbox's "process" button works through these.
     newIds: all
       .filter((t) => t.status === "NEU")

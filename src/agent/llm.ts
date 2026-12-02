@@ -131,7 +131,7 @@ kritisch: Gesundheitsgefahr. hoch: Therapie gefährdet, wiederholte Nachfrage, B
 
 ## Felder
 summary, intents, reasons und internalActions sind für Mitarbeitende und immer auf Deutsch — auch wenn der Kunde eine andere Sprache schreibt. Nur draftReply ist in der Sprache des Kunden.
-summary: 1–2 Sätze für Mitarbeitende. intents: jedes einzelne Anliegen als eigener Eintrag. reasons: Begründung der Entscheidung auf Deutsch. policyRefs: IDs der einschlägigen Regeln (z. B. SYS-1, REK-2). affectedProducts: Artikel aus den Bestelldaten, auf die sich ein Mangel oder eine Reklamation bezieht, exakt wie dort geschrieben. internalActions: konkrete To-dos für Mitarbeitende auf Deutsch, leer wenn nichts zu tun ist. confidence: 0 bis 1.`;
+summary: 1–2 Sätze für Mitarbeitende. intents: jedes einzelne Anliegen als eigener Eintrag. reasons: Begründung der Entscheidung auf Deutsch. policyRefs: IDs der einschlägigen Regeln (z. B. SYS-1, REK-2). affectedProducts: nur Artikel aus den Bestelldaten, die den aktuell gemeldeten Qualitätsmangel haben, exakt wie dort geschrieben — nicht die übrigen Artikel derselben Bestellung, nicht bei Transportschäden, Zahlungs- oder Lieferproblemen und nicht für frühere Vorfälle. internalActions: konkrete To-dos für Mitarbeitende auf Deutsch, leer wenn nichts zu tun ist. confidence: 0 bis 1.`;
 
 /** Closing lines the model sometimes adds although told not to — the signature is appended on send. */
 const CLOSING_LINE = /^(mit\s+)?(freundlichen|herzlichen|besten|vielen|viele|beste|liebe)?\s*(grüßen|grüße|gruß|dank)[,.!]*$|^(kind|best|warm)?\s*regards[,.!]*$|^(sincerely|thanks|thank you)[,.!]*$|^(ihr|dein|your)\s+sanvivo[\s-]*team[,.!]*$/i;

@@ -16,6 +16,7 @@ interface ListResponse {
   counts: Record<QueueKey, number>;
   stats: InboxStats;
   newIds: string[];
+  clusters: { product: string; count: number; ticketIds: string[] }[];
 }
 
 const DEFAULT_QUEUE: QueueKey = "todo";
@@ -120,6 +121,18 @@ export function Inbox() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {data && <StatsStrip stats={data.stats} />}
+      {data?.clusters.map((c) => (
+        <div key={c.product} className="flex flex-wrap items-center gap-2 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-900">
+          <span className="font-semibold">
+            Mögliche Chargen-Häufung: {c.product} ({c.count} Vorfälle) — Apothekenleitung informieren (REK-6)
+          </span>
+          {c.ticketIds.map((id) => (
+            <Link key={id} href={`/tickets/${id}`} className="font-mono text-xs underline">
+              {id}
+            </Link>
+          ))}
+        </div>
+      ))}
       {data && data.newIds.length > 0 && (
         <ProcessBanner newIds={data.newIds} onProgress={() => setReloadToken((n) => n + 1)} />
       )}
