@@ -136,10 +136,22 @@ summary: 1–2 Sätze für Mitarbeitende. intents: jedes einzelne Anliegen als e
 /** Closing lines the model sometimes adds although told not to — the signature is appended on send. */
 const CLOSING_LINE = /^(mit\s+)?(freundlichen|herzlichen|besten|vielen|viele|beste|liebe)?\s*(grüßen|grüße|gruß|dank)[,.!]*$|^(kind|best|warm)?\s*regards[,.!]*$|^(sincerely|thanks|thank you)[,.!]*$|^(ihr|dein|your)\s+sanvivo[\s-]*team[,.!]*$/i;
 
-/** Removes trailing greeting/signature lines and surrounding whitespace from an LLM draft. */
-export function cleanDraft(draft: string | null): string | null {
+/** "Guten Tag Frau Lohmann," — we don't know anyone's gender, so code fixes what the prompt can't guarantee. */
+const GENDERED_SALUTATION = /^(guten tag|hallo|sehr geehrte[rs]?|liebe[rs]?|hello|dear|hi)\s+(herr|frau|mr|mrs|ms)\.?\s+[^,\n]*,/i;
+
+/**
+ * Deterministic cleanup of an LLM draft: gendered salutation → full name,
+ * trailing greeting/signature lines removed (the signature is appended on send).
+ */
+export function cleanDraft(draft: string | null, customerName: string | null = null): string | null {
   if (!draft) return null;
   const lines = draft.trim().split("\n");
+  const salutation = GENDERED_SALUTATION.exec(lines[0]);
+  if (salutation) {
+    const english = /^(hello|dear|hi)$/i.test(salutation[1]);
+    const greeting = english ? "Hello" : "Guten Tag";
+    lines[0] = lines[0].replace(GENDERED_SALUTATION, customerName ? `${greeting} ${customerName},` : `${greeting},`);
+  }
   while (lines.length > 0 && (lines.at(-1)!.trim() === "" || CLOSING_LINE.test(lines.at(-1)!.trim()))) lines.pop();
   const cleaned = lines.join("\n").trim();
   return cleaned || null;

@@ -60,6 +60,18 @@ describe("analyze", () => {
     expect(outcome.triage.draftReply).toBe("Guten Tag,\n\nIhr Paket ist unterwegs.");
   });
 
+  it("replaces a gendered salutation with the full name and drops invented rule IDs", async () => {
+    const llm = fakeLlm({
+      decision: "draft_for_approval",
+      category: "versand",
+      draftReply: "Guten Tag Frau Mustermann,\n\nwir prüfen das.",
+      policyRefs: ["DHL-2", "IT-?", "support", "DHL-2"],
+    });
+    const outcome = await analyze(withText("Wo ist mein Paket?"), { now, llm });
+    expect(outcome.triage.draftReply).toBe("Guten Tag Erika Mustermann,\n\nwir prüfen das.");
+    expect(outcome.triage.policyRefs).toEqual(["DHL-2"]);
+  });
+
   it("low confidence → draft for approval, with the reason recorded", async () => {
     const outcome = await analyze(withText("Vielen Dank!"), { now, llm: fakeLlm({ confidence: 0.6 }) });
     expect(outcome.status).toBe("KI_ENTWURF");
